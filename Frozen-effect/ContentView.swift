@@ -1,21 +1,18 @@
-//
-//  ContentView.swift
-//  Frozen-effect
-//
-//  Created by Павел Коростелев on 21.03.2026.
-//
-
 import SwiftUI
 
 struct ContentView: View {
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
+        ZStack {
+            Color.white
+                .ignoresSafeArea()
+
             Text("Hello, world!")
+                .font(.title)
+                .foregroundStyle(.black)
+
+            FrozenMetalView()
+                .ignoresSafeArea()
         }
-        .padding()
     }
 }
 

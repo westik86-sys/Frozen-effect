@@ -23,6 +23,7 @@ enum ShaderPreset: String, CaseIterable, Identifiable {
     case thinIce = "Thin Ice"
     case denseFrost = "Dense Frost"
     case glassFrost = "Glass Frost"
+    case referenceFrost = "Reference Frost"
 
     var id: String { rawValue }
 
@@ -81,6 +82,24 @@ enum ShaderPreset: String, CaseIterable, Identifiable {
                 edgeRoughness: 0.22,
                 residualFrostAmount: 0.07,
                 thawVariationAmount: 0.08
+            )
+        case .referenceFrost:
+            return ShaderSettings(
+                frostTint: SIMD3<Float>(0.86, 0.93, 0.985),
+                frostAlpha: 1.18,
+                baseFrozenOpacity: 0.76,
+                rimIntensity: 0.035,
+                noiseScale: 3.2,
+                crystalScale: 34.0,
+                crystalStrength: 0.11,
+                edgeIntensity: 0.22,
+                edgeSoftness: 0.085,
+                shimmerStrength: 0.004,
+                revealStart: 0.11,
+                revealEnd: 0.64,
+                edgeRoughness: 0.30,
+                residualFrostAmount: 0.05,
+                thawVariationAmount: 0.055
             )
         }
     }

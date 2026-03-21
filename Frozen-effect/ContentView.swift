@@ -39,6 +39,7 @@ struct ContentView: View {
     @State private var showsControls = true
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var selectedUIImage: UIImage?
+    @State private var activeHelpKey: String?
 
     init() {
         let preset = Self.loadPreset()
@@ -123,29 +124,29 @@ struct ContentView: View {
                     ScrollView {
                         VStack(spacing: 12) {
                             sectionTitle("Visual")
-                            slider("Frost Alpha", value: $shaderSettings.frostAlpha, range: 0.2...1.4)
-                            slider("Base Opacity", value: $shaderSettings.baseFrozenOpacity, range: 0.0...1.0)
-                            slider("Crystal Scale", value: $shaderSettings.crystalScale, range: 12.0...48.0)
-                            slider("Crystal Strength", value: $shaderSettings.crystalStrength, range: 0.0...0.2)
-                            slider("Noise Scale", value: $shaderSettings.noiseScale, range: 1.0...8.0)
-                            slider("Edge Softness", value: $shaderSettings.edgeSoftness, range: 0.02...0.25)
-                            slider("Edge Roughness", value: $shaderSettings.edgeRoughness, range: 0.0...0.5)
-                            slider("Reveal Start", value: $shaderSettings.revealStart, range: 0.0...0.4)
-                            slider("Reveal End", value: $shaderSettings.revealEnd, range: 0.4...1.0)
-                            slider("Residual Frost", value: $shaderSettings.residualFrostAmount, range: 0.0...0.2)
-                            slider("Rim Intensity", value: $shaderSettings.rimIntensity, range: 0.0...0.25)
-                            slider("Shimmer", value: $shaderSettings.shimmerStrength, range: 0.0...0.08)
-                            slider("Thaw Variation", value: $shaderSettings.thawVariationAmount, range: 0.0...0.2)
+                            slider("Frost Alpha (Recom)", help: "Общая сила верхнего слоя инея. Чем выше значение, тем менее прозрачным выглядит frozen overlay.", value: $shaderSettings.frostAlpha, range: 0.2...1.4)
+                            slider("Base Opacity (Recom)", help: "Базовая плотность замороженной области. Это одна из главных ручек для ощущения массы наледи.", value: $shaderSettings.baseFrozenOpacity, range: 0.0...1.0)
+                            slider("Crystal Scale (Recom)", help: "Масштаб кристаллического рисунка. Больше значение — мельче и чаще фактура, меньше значение — крупнее узор.", value: $shaderSettings.crystalScale, range: 12.0...48.0)
+                            slider("Crystal Strength", help: "Насколько сильно кристаллическая структура влияет на внешний вид слоя.", value: $shaderSettings.crystalStrength, range: 0.0...0.2)
+                            slider("Noise Scale", help: "Масштаб мягкой шумовой подложки, которая влияет на неоднородность инея и общее распределение покрытия.", value: $shaderSettings.noiseScale, range: 1.0...8.0)
+                            slider("Edge Softness (Recom)", help: "Мягкость перехода между frozen и thawed зонами. Меньше — край резче, больше — край шире и мягче.", value: $shaderSettings.edgeSoftness, range: 0.02...0.25)
+                            slider("Edge Roughness", help: "Неровность кромки таяния. Чем выше, тем менее математическим и более живым выглядит край.", value: $shaderSettings.edgeRoughness, range: 0.0...0.5)
+                            slider("Reveal Start", help: "Порог, с которого начинает заметно проявляться таяние.", value: $shaderSettings.revealStart, range: 0.0...0.4)
+                            slider("Reveal End", help: "Порог, к которому область становится почти полностью очищенной. Вместе с Reveal Start задаёт характер перехода.", value: $shaderSettings.revealEnd, range: 0.4...1.0)
+                            slider("Residual Frost", help: "Количество остаточного инея возле кромки таяния и в частично очищенных местах.", value: $shaderSettings.residualFrostAmount, range: 0.0...0.2)
+                            slider("Rim Intensity", help: "Сила мягкой подсветки вдоль границы thaw. Лучше держать умеренной, чтобы не получить искусственное свечение.", value: $shaderSettings.rimIntensity, range: 0.0...0.25)
+                            slider("Shimmer", help: "Очень тонкая микроподсветка в холодных участках. Низкие значения выглядят аккуратнее и натуральнее.", value: $shaderSettings.shimmerStrength, range: 0.0...0.08)
+                            slider("Thaw Variation", help: "Локальная неоднородность таяния. Делает так, что разные участки очищаются чуть по-разному.", value: $shaderSettings.thawVariationAmount, range: 0.0...0.2)
 
                             sectionTitle("Touch Heat")
-                            slider("Brush Radius", value: $shaderSettings.brushRadius, range: 0.02...0.12)
-                            slider("Brush Strength", value: $shaderSettings.brushStrength, range: 0.02...0.25)
-                            slider("Heat Diffusion", value: $shaderSettings.heatDiffusion, range: 0.02...0.25)
-                            slider("Heat Decay", value: $shaderSettings.heatDecay, range: 0.97...0.999)
-                            slider("Hold Heat", value: $shaderSettings.holdHeatStrength, range: 0.02...0.35)
-                            slider("Initial Touch", value: $shaderSettings.initialTouchStrength, range: 0.01...0.2)
-                            slider("Repeated Pass", value: $shaderSettings.repeatedPassStrength, range: 0.01...0.2)
-                            slider("Fast Swipe", value: $shaderSettings.fastSwipeStrength, range: 0.0...0.12)
+                            slider("Brush Radius", help: "Размер области, которую прогревает палец. Больше значение — шире пятно нагрева.", value: $shaderSettings.brushRadius, range: 0.02...0.12)
+                            slider("Brush Strength", help: "Базовая сила тепла от касания. Влияет на то, как быстро в целом накапливается heat.", value: $shaderSettings.brushStrength, range: 0.02...0.25)
+                            slider("Heat Diffusion", help: "Насколько тепло растекается вокруг точки касания. Больше значение — мягче и шире прогрев.", value: $shaderSettings.heatDiffusion, range: 0.02...0.25)
+                            slider("Heat Decay", help: "Как долго тепло сохраняется после касания. Чем ближе к 1, тем медленнее остывание.", value: $shaderSettings.heatDecay, range: 0.97...0.999)
+                            slider("Hold Heat (Recom)", help: "Сила нагрева при удержании пальца на месте. Важный параметр для реалистичного таяния от тепла.", value: $shaderSettings.holdHeatStrength, range: 0.02...0.35)
+                            slider("Initial Touch", help: "Тепло, которое вносится в момент первого касания. Обычно лучше держать умеренным.", value: $shaderSettings.initialTouchStrength, range: 0.01...0.2)
+                            slider("Repeated Pass (Recom)", help: "Сила нагрева при повторных проходах по одному месту. Чем выше, тем заметнее эффект накопления.", value: $shaderSettings.repeatedPassStrength, range: 0.01...0.2)
+                            slider("Fast Swipe (Recom)", help: "Сила нагрева от быстрого свайпа. Если хочешь, чтобы быстрые движения почти не таяли иней, держи это значение низким.", value: $shaderSettings.fastSwipeStrength, range: 0.0...0.12)
                         }
                     }
                     .frame(maxHeight: 280)
@@ -167,11 +168,37 @@ struct ContentView: View {
         .padding(.top, 4)
     }
 
-    private func slider(_ title: String, value: Binding<Float>, range: ClosedRange<Float>) -> some View {
+    private func slider(_ title: String, help: String, value: Binding<Float>, range: ClosedRange<Float>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(title)
-                    .font(.caption.weight(.semibold))
+                HStack(spacing: 6) {
+                    Text(title)
+                        .font(.caption.weight(.semibold))
+
+                    Button {
+                        activeHelpKey = title
+                    } label: {
+                        Image(systemName: "questionmark.circle")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .popover(isPresented: Binding(
+                        get: { activeHelpKey == title },
+                        set: { if !$0 { activeHelpKey = nil } }
+                    ), attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(title)
+                                .font(.headline)
+                            Text(help)
+                                .font(.subheadline)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding()
+                        .frame(width: 280)
+                        .presentationCompactAdaptation(.popover)
+                    }
+                }
                 Spacer()
                 Text(String(format: "%.3f", value.wrappedValue))
                     .font(.caption.monospacedDigit())

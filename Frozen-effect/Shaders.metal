@@ -11,13 +11,12 @@ struct VertexOut {
     float2 uv;
 };
 
-struct BrushUniforms {
-    float2 currentPoint;
-    float2 previousPoint;
+struct HeatUniforms {
     float brushRadius;
-    float heatStrength;
-    float dissipation;
-    uint isActive;
+    float brushStrength;
+    float diffusion;
+    float decay;
+    uint stampCount;
     float aspectRatio;
     float2 padding;
 };
@@ -25,6 +24,8 @@ struct BrushUniforms {
 struct FragmentUniforms {
     float3 frostTint;
     float baseOpacity;
+    float revealStart;
+    float revealEnd;
 };
 
 vertex VertexOut overlayVertex(
@@ -44,22 +45,29 @@ fragment float4 overlayFragment(
 ) {
     constexpr sampler textureSampler(address::clamp_to_edge, filter::linear);
     float heat = maskTexture.sample(textureSampler, in.uv).r;
-    float overlayAlpha = uniforms.baseOpacity * (1.0 - heat);
+    float reveal = smoothstep(uniforms.revealStart, uniforms.revealEnd, heat);
+    float overlayAlpha = uniforms.baseOpacity * (1.0 - reveal);
     return float4(uniforms.frostTint, overlayAlpha);
 }
 
-static float distanceToSegment(float2 point, float2 a, float2 b) {
-    float2 ab = b - a;
-    float lengthSquared = max(dot(ab, ab), 0.000001);
-    float t = clamp(dot(point - a, ab) / lengthSquared, 0.0, 1.0);
-    float2 projected = a + ab * t;
-    return distance(point, projected);
+static uint2 clampedCoordinates(int2 gid, uint width, uint height) {
+    return uint2(
+        uint(clamp(gid.x, 0, int(width - 1))),
+        uint(clamp(gid.y, 0, int(height - 1)))
+    );
+}
+
+static float readHeat(texture2d<float, access::read> texture, int2 gid) {
+    uint width = texture.get_width();
+    uint height = texture.get_height();
+    return texture.read(clampedCoordinates(gid, width, height)).r;
 }
 
 kernel void updateHeatMask(
     texture2d<float, access::read> sourceTexture [[texture(0)]],
     texture2d<float, access::write> destinationTexture [[texture(1)]],
-    constant BrushUniforms &brush [[buffer(0)]],
+    constant HeatUniforms &uniforms [[buffer(0)]],
+    const device float2 *brushPoints [[buffer(1)]],
     uint2 gid [[thread_position_in_grid]]
 ) {
     if (gid.x >= destinationTexture.get_width() || gid.y >= destinationTexture.get_height()) {
@@ -69,21 +77,29 @@ kernel void updateHeatMask(
     float2 size = float2(destinationTexture.get_width(), destinationTexture.get_height());
     float2 uv = (float2(gid) + 0.5) / size;
 
-    float previousHeat = sourceTexture.read(gid).r;
-    float heat = previousHeat * brush.dissipation;
+    float center = readHeat(sourceTexture, int2(gid));
+    float left = readHeat(sourceTexture, int2(gid) + int2(-1, 0));
+    float right = readHeat(sourceTexture, int2(gid) + int2(1, 0));
+    float up = readHeat(sourceTexture, int2(gid) + int2(0, -1));
+    float down = readHeat(sourceTexture, int2(gid) + int2(0, 1));
 
-    if (brush.isActive == 1) {
-        float2 scaledUV = uv;
-        float2 scaledCurrent = brush.currentPoint;
-        float2 scaledPrevious = brush.previousPoint;
-        scaledUV.x *= brush.aspectRatio;
-        scaledCurrent.x *= brush.aspectRatio;
-        scaledPrevious.x *= brush.aspectRatio;
+    float neighborAverage = (left + right + up + down) * 0.25;
+    float diffusedHeat = mix(center, neighborAverage, uniforms.diffusion);
+    float heat = diffusedHeat * uniforms.decay;
 
-        float segmentDistance = distanceToSegment(scaledUV, scaledPrevious, scaledCurrent);
-        float falloff = 1.0 - smoothstep(brush.brushRadius * 0.15, brush.brushRadius, segmentDistance);
-        heat = max(heat, falloff * brush.heatStrength + previousHeat);
+    float2 scaledUV = uv;
+    scaledUV.x *= uniforms.aspectRatio;
+
+    float depositedHeat = 0.0;
+    for (uint index = 0; index < uniforms.stampCount; ++index) {
+        float2 scaledPoint = brushPoints[index];
+        scaledPoint.x *= uniforms.aspectRatio;
+
+        float distanceToBrush = distance(scaledUV, scaledPoint);
+        float influence = 1.0 - smoothstep(uniforms.brushRadius * 0.2, uniforms.brushRadius, distanceToBrush);
+        depositedHeat = max(depositedHeat, influence * uniforms.brushStrength);
     }
 
-    destinationTexture.write(float4(clamp(heat, 0.0, 1.0)), gid);
+    heat = clamp(heat + depositedHeat, 0.0, 1.0);
+    destinationTexture.write(float4(heat), gid);
 }

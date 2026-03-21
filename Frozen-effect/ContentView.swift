@@ -3,12 +3,10 @@ import SwiftUI
 struct ContentView: View {
     var body: some View {
         ZStack {
-            Color.white
+            Image("BaseScreenshot")
+                .resizable()
+                .scaledToFill()
                 .ignoresSafeArea()
-
-            Text("Hello, world!")
-                .font(.title)
-                .foregroundStyle(.black)
 
             FrozenMetalView()
                 .ignoresSafeArea()

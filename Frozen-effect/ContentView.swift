@@ -52,7 +52,7 @@ struct ContentView: View {
         ZStack {
             baseImageView
 
-            FrozenMetalView(settings: shaderSettings)
+            FrozenMetalView(settings: shaderSettings, sourceImage: selectedUIImage)
                 .ignoresSafeArea()
 
             controlsOverlay

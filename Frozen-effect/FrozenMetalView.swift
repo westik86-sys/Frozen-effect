@@ -1,8 +1,10 @@
 import MetalKit
 import SwiftUI
+import UIKit
 
 struct FrozenMetalView: UIViewRepresentable {
     let settings: ShaderSettings
+    let sourceImage: UIImage?
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -25,6 +27,7 @@ struct FrozenMetalView: UIViewRepresentable {
 
     func updateUIView(_ uiView: TouchTrackingMTKView, context: Context) {
         context.coordinator.updateSettings(settings)
+        context.coordinator.updateSourceImage(sourceImage)
     }
 
     final class Coordinator: NSObject, TouchTrackingMTKViewDelegate {
@@ -37,6 +40,10 @@ struct FrozenMetalView: UIViewRepresentable {
 
         func updateSettings(_ settings: ShaderSettings) {
             renderer?.updateSettings(settings)
+        }
+
+        func updateSourceImage(_ image: UIImage?) {
+            renderer?.updateSourceImage(image)
         }
 
         func touchChanged(point: CGPoint, state: TouchTrackingMTKView.TouchState, in view: UIView) {

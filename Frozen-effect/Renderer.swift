@@ -1,5 +1,6 @@
 import MetalKit
 import simd
+import UIKit
 
 struct ShaderSettings: Equatable {
     var frostTint: SIMD3<Float>
@@ -146,6 +147,10 @@ enum ShaderPreset: String, CaseIterable, Identifiable {
 }
 
 final class Renderer: NSObject, MTKViewDelegate {
+    private enum SourceImage {
+        static let assetName = "BaseScreenshot"
+    }
+
     // Tuning guide:
     // - Switch `defaultPreset` to compare the overall look quickly.
     // - Match a reference by adjusting frost alpha, texture scale, and edge timing first.
@@ -205,10 +210,14 @@ final class Renderer: NSObject, MTKViewDelegate {
     private let renderPipelineState: MTLRenderPipelineState
     private let heatPipelineState: MTLComputePipelineState
     private let vertexBuffer: MTLBuffer
+    private let textureLoader: MTKTextureLoader
 
     private var maskTextures: [MTLTexture] = []
     private var activeMaskIndex = 0
     private var textureSize = MTLSize(width: 1, height: 1, depth: 1)
+    private var sourceTexture: MTLTexture?
+    private var currentSourceImageIdentifier: ObjectIdentifier?
+    private var isUsingDefaultSourceTexture = false
 
     private let maxBrushStamps = 32
     private var pendingBrushStamps: [BrushStamp] = []
@@ -229,6 +238,7 @@ final class Renderer: NSObject, MTKViewDelegate {
 
         self.device = device
         self.commandQueue = commandQueue
+        self.textureLoader = MTKTextureLoader(device: device)
         self.shaderSettings = Self.defaultPreset.settings
 
         metalView.device = device
@@ -260,6 +270,8 @@ final class Renderer: NSObject, MTKViewDelegate {
         }
 
         super.init()
+
+        updateSourceImage(nil)
 
         metalView.delegate = self
         metalView.framebufferOnly = false
@@ -298,11 +310,27 @@ final class Renderer: NSObject, MTKViewDelegate {
         shaderSettings = settings
     }
 
+    func updateSourceImage(_ image: UIImage?) {
+        if let image {
+            let identifier = ObjectIdentifier(image)
+            guard currentSourceImageIdentifier != identifier || isUsingDefaultSourceTexture else { return }
+            currentSourceImageIdentifier = identifier
+            isUsingDefaultSourceTexture = false
+            sourceTexture = Self.makeTexture(from: image, with: textureLoader)
+        } else {
+            guard !isUsingDefaultSourceTexture || sourceTexture == nil else { return }
+            currentSourceImageIdentifier = nil
+            isUsingDefaultSourceTexture = true
+            sourceTexture = Self.makeDefaultTexture(with: textureLoader)
+        }
+    }
+
     func draw(in view: MTKView) {
         guard let drawable = view.currentDrawable,
               let renderPassDescriptor = view.currentRenderPassDescriptor,
               let commandBuffer = commandQueue.makeCommandBuffer(),
-              maskTextures.count == 2 else {
+              maskTextures.count == 2,
+              let sourceTexture = sourceTexture else {
             return
         }
 
@@ -312,8 +340,8 @@ final class Renderer: NSObject, MTKViewDelegate {
             )
         }
 
-        let sourceTexture = maskTextures[activeMaskIndex]
-        let destinationTexture = maskTextures[1 - activeMaskIndex]
+        let sourceMaskTexture = maskTextures[activeMaskIndex]
+        let destinationMaskTexture = maskTextures[1 - activeMaskIndex]
         let brushStamps = Array(pendingBrushStamps.suffix(maxBrushStamps))
         let brushStampData = brushStamps.isEmpty
             ? [BrushStamp(position: .zero, strength: 0)]
@@ -321,8 +349,8 @@ final class Renderer: NSObject, MTKViewDelegate {
 
         if let computeEncoder = commandBuffer.makeComputeCommandEncoder() {
             computeEncoder.setComputePipelineState(heatPipelineState)
-            computeEncoder.setTexture(sourceTexture, index: 0)
-            computeEncoder.setTexture(destinationTexture, index: 1)
+            computeEncoder.setTexture(sourceMaskTexture, index: 0)
+            computeEncoder.setTexture(destinationMaskTexture, index: 1)
 
             var heatUniforms = HeatUniforms(
                 brushRadius: shaderSettings.brushRadius,
@@ -355,7 +383,8 @@ final class Renderer: NSObject, MTKViewDelegate {
         if let renderEncoder = commandBuffer.makeRenderCommandEncoder(descriptor: renderPassDescriptor) {
             renderEncoder.setRenderPipelineState(renderPipelineState)
             renderEncoder.setVertexBuffer(vertexBuffer, offset: 0, index: 0)
-            renderEncoder.setFragmentTexture(destinationTexture, index: 0)
+            renderEncoder.setFragmentTexture(destinationMaskTexture, index: 0)
+            renderEncoder.setFragmentTexture(sourceTexture, index: 1)
 
             var fragmentUniforms = FragmentUniforms(
                 frostTint: shaderSettings.frostTint,
@@ -456,6 +485,31 @@ final class Renderer: NSObject, MTKViewDelegate {
             var zeros = [UInt8](repeating: 0, count: width * height * 4)
             texture.replace(region: region, mipmapLevel: 0, withBytes: &zeros, bytesPerRow: width * 4)
         }
+    }
+
+    private static func makeDefaultTexture(with textureLoader: MTKTextureLoader) -> MTLTexture? {
+        let options: [MTKTextureLoader.Option: Any] = [
+            .SRGB: false,
+            .origin: MTKTextureLoader.Origin.topLeft.rawValue,
+        ]
+
+        return try? textureLoader.newTexture(
+            name: SourceImage.assetName,
+            scaleFactor: 1.0,
+            bundle: .main,
+            options: options
+        )
+    }
+
+    private static func makeTexture(from image: UIImage, with textureLoader: MTKTextureLoader) -> MTLTexture? {
+        guard let cgImage = image.cgImage else { return nil }
+
+        let options: [MTKTextureLoader.Option: Any] = [
+            .SRGB: false,
+            .origin: MTKTextureLoader.Origin.topLeft.rawValue,
+        ]
+
+        return try? textureLoader.newTexture(cgImage: cgImage, options: options)
     }
 
 }

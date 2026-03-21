@@ -46,6 +46,40 @@ struct FragmentUniforms {
     float padding;
 };
 
+static float3 sampleFrozenSource(
+    texture2d<float> sourceTexture,
+    sampler textureSampler,
+    float2 uv,
+    float frozenFactor
+) {
+    float2 texelSize = 1.0 / float2(sourceTexture.get_width(), sourceTexture.get_height());
+    float blurRadius = mix(0.0, 2.1, frozenFactor);
+    float2 offsetX = float2(texelSize.x * blurRadius, 0.0);
+    float2 offsetY = float2(0.0, texelSize.y * blurRadius);
+    float2 offsetD = texelSize * blurRadius * 0.7;
+
+    float3 center = sourceTexture.sample(textureSampler, uv).rgb;
+    float3 sampleX1 = sourceTexture.sample(textureSampler, uv + offsetX).rgb;
+    float3 sampleX2 = sourceTexture.sample(textureSampler, uv - offsetX).rgb;
+    float3 sampleY1 = sourceTexture.sample(textureSampler, uv + offsetY).rgb;
+    float3 sampleY2 = sourceTexture.sample(textureSampler, uv - offsetY).rgb;
+    float3 sampleD1 = sourceTexture.sample(textureSampler, uv + float2(offsetD.x, offsetD.y)).rgb;
+    float3 sampleD2 = sourceTexture.sample(textureSampler, uv - float2(offsetD.x, offsetD.y)).rgb;
+
+    float3 blurred = center * 0.28
+        + sampleX1 * 0.14
+        + sampleX2 * 0.14
+        + sampleY1 * 0.14
+        + sampleY2 * 0.14
+        + sampleD1 * 0.08
+        + sampleD2 * 0.08;
+
+    float luminance = dot(blurred, float3(0.299, 0.587, 0.114));
+    float3 cooled = mix(float3(luminance), blurred, 0.72);
+    cooled *= float3(0.9, 0.95, 1.0);
+    return cooled;
+}
+
 static float hash21(float2 p) {
     p = fract(p * float2(123.34, 456.21));
     p += dot(p, p + 45.32);
@@ -209,6 +243,7 @@ vertex VertexOut overlayVertex(
 fragment float4 overlayFragment(
     VertexOut in [[stage_in]],
     texture2d<float> maskTexture [[texture(0)]],
+    texture2d<float> sourceTexture [[texture(1)]],
     constant FragmentUniforms &uniforms [[buffer(0)]]
 ) {
     constexpr sampler textureSampler(address::clamp_to_edge, filter::linear);
@@ -218,6 +253,7 @@ fragment float4 overlayFragment(
     float edgeWarp = (macroNoise - 0.5) * uniforms.edgeIntensity;
     float thawFactor = computeThawFactor(uv, heat, uniforms);
     float frozenFactor = 1.0 - thawFactor;
+    float3 frozenSource = sampleFrozenSource(sourceTexture, textureSampler, uv, frozenFactor);
     float residualFrostMask = computeResidualFrost(uv, heat, thawFactor, uniforms);
     float boundaryRim = computeBoundaryRim(uv, thawFactor, frozenFactor, uniforms);
     float boundaryBreakup = computeBoundaryBreakup(uv, thawFactor, uniforms);
@@ -283,7 +319,12 @@ fragment float4 overlayFragment(
     iceTint += float3(1.0) * shimmerMask * uniforms.shimmerStrength * 0.02;
     iceTint = clamp(iceTint, 0.0, 1.0);
 
-    return float4(iceTint, overlayAlpha);
+    float frozenCompositeAlpha = frozenFactor * frostCoverage * (0.18 + uniforms.baseFrozenOpacity * 0.42);
+    float totalAlpha = clamp(overlayAlpha + frozenCompositeAlpha, 0.0, 1.0);
+    float frostMix = clamp(overlayAlpha / max(totalAlpha, 0.0001), 0.0, 1.0);
+    float3 finalColor = mix(frozenSource, iceTint, frostMix);
+
+    return float4(finalColor, totalAlpha);
 }
 
 static uint2 clampedCoordinates(int2 gid, uint width, uint height) {

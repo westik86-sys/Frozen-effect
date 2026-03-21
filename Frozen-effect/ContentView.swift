@@ -24,6 +24,14 @@ struct ContentView: View {
         var edgeRoughness: Float
         var residualFrostAmount: Float
         var thawVariationAmount: Float
+        var brushRadius: Float
+        var brushStrength: Float
+        var heatDiffusion: Float
+        var heatDecay: Float
+        var holdHeatStrength: Float
+        var initialTouchStrength: Float
+        var repeatedPassStrength: Float
+        var fastSwipeStrength: Float
     }
 
     @State private var selectedPreset: ShaderPreset
@@ -114,6 +122,7 @@ struct ContentView: View {
 
                     ScrollView {
                         VStack(spacing: 12) {
+                            sectionTitle("Visual")
                             slider("Frost Alpha", value: $shaderSettings.frostAlpha, range: 0.2...1.4)
                             slider("Base Opacity", value: $shaderSettings.baseFrozenOpacity, range: 0.0...1.0)
                             slider("Crystal Scale", value: $shaderSettings.crystalScale, range: 12.0...48.0)
@@ -127,6 +136,16 @@ struct ContentView: View {
                             slider("Rim Intensity", value: $shaderSettings.rimIntensity, range: 0.0...0.25)
                             slider("Shimmer", value: $shaderSettings.shimmerStrength, range: 0.0...0.08)
                             slider("Thaw Variation", value: $shaderSettings.thawVariationAmount, range: 0.0...0.2)
+
+                            sectionTitle("Touch Heat")
+                            slider("Brush Radius", value: $shaderSettings.brushRadius, range: 0.02...0.12)
+                            slider("Brush Strength", value: $shaderSettings.brushStrength, range: 0.02...0.25)
+                            slider("Heat Diffusion", value: $shaderSettings.heatDiffusion, range: 0.02...0.25)
+                            slider("Heat Decay", value: $shaderSettings.heatDecay, range: 0.97...0.999)
+                            slider("Hold Heat", value: $shaderSettings.holdHeatStrength, range: 0.02...0.35)
+                            slider("Initial Touch", value: $shaderSettings.initialTouchStrength, range: 0.01...0.2)
+                            slider("Repeated Pass", value: $shaderSettings.repeatedPassStrength, range: 0.01...0.2)
+                            slider("Fast Swipe", value: $shaderSettings.fastSwipeStrength, range: 0.0...0.12)
                         }
                     }
                     .frame(maxHeight: 280)
@@ -136,6 +155,16 @@ struct ContentView: View {
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .padding()
         }
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.secondary)
+            Spacer()
+        }
+        .padding(.top, 4)
     }
 
     private func slider(_ title: String, value: Binding<Float>, range: ClosedRange<Float>) -> some View {
@@ -222,7 +251,15 @@ struct ContentView: View {
             revealEnd: persisted.revealEnd,
             edgeRoughness: persisted.edgeRoughness,
             residualFrostAmount: persisted.residualFrostAmount,
-            thawVariationAmount: persisted.thawVariationAmount
+            thawVariationAmount: persisted.thawVariationAmount,
+            brushRadius: persisted.brushRadius,
+            brushStrength: persisted.brushStrength,
+            heatDiffusion: persisted.heatDiffusion,
+            heatDecay: persisted.heatDecay,
+            holdHeatStrength: persisted.holdHeatStrength,
+            initialTouchStrength: persisted.initialTouchStrength,
+            repeatedPassStrength: persisted.repeatedPassStrength,
+            fastSwipeStrength: persisted.fastSwipeStrength
         )
     }
 
@@ -242,7 +279,15 @@ struct ContentView: View {
             revealEnd: settings.revealEnd,
             edgeRoughness: settings.edgeRoughness,
             residualFrostAmount: settings.residualFrostAmount,
-            thawVariationAmount: settings.thawVariationAmount
+            thawVariationAmount: settings.thawVariationAmount,
+            brushRadius: settings.brushRadius,
+            brushStrength: settings.brushStrength,
+            heatDiffusion: settings.heatDiffusion,
+            heatDecay: settings.heatDecay,
+            holdHeatStrength: settings.holdHeatStrength,
+            initialTouchStrength: settings.initialTouchStrength,
+            repeatedPassStrength: settings.repeatedPassStrength,
+            fastSwipeStrength: settings.fastSwipeStrength
         )
 
         guard let data = try? JSONEncoder().encode(persisted) else { return }

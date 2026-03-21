@@ -17,6 +17,14 @@ struct ShaderSettings: Equatable {
     var edgeRoughness: Float
     var residualFrostAmount: Float
     var thawVariationAmount: Float
+    var brushRadius: Float
+    var brushStrength: Float
+    var heatDiffusion: Float
+    var heatDecay: Float
+    var holdHeatStrength: Float
+    var initialTouchStrength: Float
+    var repeatedPassStrength: Float
+    var fastSwipeStrength: Float
 }
 
 enum ShaderPreset: String, CaseIterable, Identifiable {
@@ -45,7 +53,15 @@ enum ShaderPreset: String, CaseIterable, Identifiable {
                 revealEnd: 0.66,
                 edgeRoughness: 0.18,
                 residualFrostAmount: 0.04,
-                thawVariationAmount: 0.06
+                thawVariationAmount: 0.06,
+                brushRadius: 0.055,
+                brushStrength: 0.10,
+                heatDiffusion: 0.12,
+                heatDecay: 0.996,
+                holdHeatStrength: 0.18,
+                initialTouchStrength: 0.08,
+                repeatedPassStrength: 0.11,
+                fastSwipeStrength: 0.035
             )
         case .denseFrost:
             return ShaderSettings(
@@ -63,7 +79,15 @@ enum ShaderPreset: String, CaseIterable, Identifiable {
                 revealEnd: 0.74,
                 edgeRoughness: 0.26,
                 residualFrostAmount: 0.10,
-                thawVariationAmount: 0.10
+                thawVariationAmount: 0.10,
+                brushRadius: 0.058,
+                brushStrength: 0.11,
+                heatDiffusion: 0.13,
+                heatDecay: 0.996,
+                holdHeatStrength: 0.20,
+                initialTouchStrength: 0.09,
+                repeatedPassStrength: 0.12,
+                fastSwipeStrength: 0.04
             )
         case .glassFrost:
             return ShaderSettings(
@@ -81,7 +105,15 @@ enum ShaderPreset: String, CaseIterable, Identifiable {
                 revealEnd: 0.70,
                 edgeRoughness: 0.22,
                 residualFrostAmount: 0.07,
-                thawVariationAmount: 0.08
+                thawVariationAmount: 0.08,
+                brushRadius: 0.055,
+                brushStrength: 0.10,
+                heatDiffusion: 0.12,
+                heatDecay: 0.996,
+                holdHeatStrength: 0.18,
+                initialTouchStrength: 0.08,
+                repeatedPassStrength: 0.11,
+                fastSwipeStrength: 0.035
             )
         case .referenceFrost:
             return ShaderSettings(
@@ -99,7 +131,15 @@ enum ShaderPreset: String, CaseIterable, Identifiable {
                 revealEnd: 0.64,
                 edgeRoughness: 0.30,
                 residualFrostAmount: 0.05,
-                thawVariationAmount: 0.055
+                thawVariationAmount: 0.055,
+                brushRadius: 0.052,
+                brushStrength: 0.095,
+                heatDiffusion: 0.11,
+                heatDecay: 0.997,
+                holdHeatStrength: 0.20,
+                initialTouchStrength: 0.07,
+                repeatedPassStrength: 0.11,
+                fastSwipeStrength: 0.028
             )
         }
     }
@@ -116,6 +156,12 @@ final class Renderer: NSObject, MTKViewDelegate {
     private struct Vertex {
         var position: SIMD2<Float>
         var uv: SIMD2<Float>
+    }
+
+    private struct BrushStamp {
+        var position: SIMD2<Float>
+        var strength: Float
+        var _padding: Float = 0
     }
 
     private struct HeatUniforms {
@@ -164,17 +210,12 @@ final class Renderer: NSObject, MTKViewDelegate {
     private var activeMaskIndex = 0
     private var textureSize = MTLSize(width: 1, height: 1, depth: 1)
 
-    private let maxBrushPoints = 24
-    private var pendingBrushPoints: [SIMD2<Float>] = []
+    private let maxBrushStamps = 32
+    private var pendingBrushStamps: [BrushStamp] = []
     private var lastTouchPoint: SIMD2<Float>?
     private var touchIsActive = false
 
     private var shaderSettings: ShaderSettings
-
-    private var brushRadius: Float = 0.07
-    private var brushStrength: Float = 0.18
-    private var diffusion: Float = 0.14
-    private var decay: Float = 0.992
 
     init?(metalView: MTKView) {
         guard let device = MTLCreateSystemDefaultDevice(),
@@ -266,13 +307,17 @@ final class Renderer: NSObject, MTKViewDelegate {
         }
 
         if touchIsActive, let lastTouchPoint {
-            pendingBrushPoints.append(lastTouchPoint)
+            pendingBrushStamps.append(
+                BrushStamp(position: lastTouchPoint, strength: shaderSettings.holdHeatStrength)
+            )
         }
 
         let sourceTexture = maskTextures[activeMaskIndex]
         let destinationTexture = maskTextures[1 - activeMaskIndex]
-        let brushPoints = Array(pendingBrushPoints.suffix(maxBrushPoints))
-        let brushPointData = brushPoints.isEmpty ? [SIMD2<Float>(repeating: 0)] : brushPoints
+        let brushStamps = Array(pendingBrushStamps.suffix(maxBrushStamps))
+        let brushStampData = brushStamps.isEmpty
+            ? [BrushStamp(position: .zero, strength: 0)]
+            : brushStamps
 
         if let computeEncoder = commandBuffer.makeComputeCommandEncoder() {
             computeEncoder.setComputePipelineState(heatPipelineState)
@@ -280,11 +325,11 @@ final class Renderer: NSObject, MTKViewDelegate {
             computeEncoder.setTexture(destinationTexture, index: 1)
 
             var heatUniforms = HeatUniforms(
-                brushRadius: brushRadius,
-                brushStrength: brushStrength,
-                diffusion: diffusion,
-                decay: decay,
-                stampCount: UInt32(brushPoints.count),
+                brushRadius: shaderSettings.brushRadius,
+                brushStrength: shaderSettings.brushStrength,
+                diffusion: shaderSettings.heatDiffusion,
+                decay: shaderSettings.heatDecay,
+                stampCount: UInt32(brushStamps.count),
                 aspectRatio: Float(textureSize.width) / Float(max(textureSize.height, 1))
             )
 
@@ -295,8 +340,8 @@ final class Renderer: NSObject, MTKViewDelegate {
             )
 
             computeEncoder.setBytes(
-                brushPointData,
-                length: MemoryLayout<SIMD2<Float>>.stride * brushPointData.count,
+                brushStampData,
+                length: MemoryLayout<BrushStamp>.stride * brushStampData.count,
                 index: 1
             )
 
@@ -342,24 +387,41 @@ final class Renderer: NSObject, MTKViewDelegate {
         commandBuffer.commit()
 
         activeMaskIndex = 1 - activeMaskIndex
-        pendingBrushPoints.removeAll(keepingCapacity: true)
+        pendingBrushStamps.removeAll(keepingCapacity: true)
     }
 
     private func appendBrushPoints(from start: SIMD2<Float>?, to end: SIMD2<Float>) {
         guard let start else {
-            pendingBrushPoints.append(end)
+            pendingBrushStamps.append(
+                BrushStamp(position: end, strength: shaderSettings.initialTouchStrength)
+            )
             return
         }
 
-        let stepDistance = max(brushRadius * 0.45, 0.01)
+        let stepDistance = max(shaderSettings.brushRadius * 0.95, 0.018)
         let distance = simd_distance(start, end)
         let sampleCount = max(Int(ceil(distance / stepDistance)), 1)
+        let swipeProgress = normalizedSmoothStep(
+            distance,
+            edge0: 0.0,
+            edge1: shaderSettings.brushRadius * 3.2
+        )
+        let stampStrength = shaderSettings.repeatedPassStrength
+            + (shaderSettings.fastSwipeStrength - shaderSettings.repeatedPassStrength) * swipeProgress
 
         for index in 1...sampleCount {
             let progress = Float(index) / Float(sampleCount)
             let sample = simd_mix(start, end, SIMD2<Float>(repeating: progress))
-            pendingBrushPoints.append(sample)
+            pendingBrushStamps.append(
+                BrushStamp(position: sample, strength: stampStrength)
+            )
         }
+    }
+
+    private func normalizedSmoothStep(_ value: Float, edge0: Float, edge1: Float) -> Float {
+        guard edge1 > edge0 else { return 0 }
+        let t = simd_clamp((value - edge0) / (edge1 - edge0), 0, 1)
+        return t * t * (3 - 2 * t)
     }
 
     private func rebuildMaskTextures(for drawableSize: CGSize) {

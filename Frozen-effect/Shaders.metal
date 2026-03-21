@@ -21,6 +21,12 @@ struct HeatUniforms {
     float2 padding;
 };
 
+struct BrushStamp {
+    float2 position;
+    float strength;
+    float padding;
+};
+
 struct FragmentUniforms {
     float3 frostTint;
     float frostAlpha;
@@ -297,7 +303,7 @@ kernel void updateHeatMask(
     texture2d<float, access::read> sourceTexture [[texture(0)]],
     texture2d<float, access::write> destinationTexture [[texture(1)]],
     constant HeatUniforms &uniforms [[buffer(0)]],
-    const device float2 *brushPoints [[buffer(1)]],
+    const device BrushStamp *brushStamps [[buffer(1)]],
     uint2 gid [[thread_position_in_grid]]
 ) {
     if (gid.x >= destinationTexture.get_width() || gid.y >= destinationTexture.get_height()) {
@@ -322,12 +328,13 @@ kernel void updateHeatMask(
 
     float depositedHeat = 0.0;
     for (uint index = 0; index < uniforms.stampCount; ++index) {
-        float2 scaledPoint = brushPoints[index];
+        float2 scaledPoint = brushStamps[index].position;
         scaledPoint.x *= uniforms.aspectRatio;
 
         float distanceToBrush = distance(scaledUV, scaledPoint);
         float influence = 1.0 - smoothstep(uniforms.brushRadius * 0.2, uniforms.brushRadius, distanceToBrush);
-        depositedHeat = max(depositedHeat, influence * uniforms.brushStrength);
+        float localStrength = uniforms.brushStrength * brushStamps[index].strength;
+        depositedHeat = max(depositedHeat, influence * localStrength);
     }
 
     heat = clamp(heat + depositedHeat, 0.0, 1.0);

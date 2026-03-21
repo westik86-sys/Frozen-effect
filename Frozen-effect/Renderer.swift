@@ -2,6 +2,136 @@ import MetalKit
 import simd
 
 final class Renderer: NSObject, MTKViewDelegate {
+    // Tuning guide:
+    // - Switch `defaultPreset` to compare the overall look quickly.
+    // - Match a reference by adjusting frost alpha, texture scale, and edge timing first.
+    // - Then refine reveal timing with start/end, and boundary character with edge roughness.
+    // - Use residual amount, rim intensity, and shimmer strength only for final polish.
+    private static let defaultPreset: VisualPreset = .glassFrost
+
+    private enum VisualPreset {
+        case thinIce
+        case denseFrost
+        case glassFrost
+
+        var parameters: VisualParameters {
+            switch self {
+            case .thinIce:
+                return VisualParameters(
+                    reveal: RevealParameters(
+                        start: 0.12,
+                        end: 0.66,
+                        edgeRoughness: 0.18,
+                        thawVariationAmount: 0.06
+                    ),
+                    frost: FrostParameters(
+                        tint: SIMD3<Float>(0.88, 0.95, 0.99),
+                        alpha: 0.56,
+                        baseFrozenOpacity: 0.24,
+                        residualAmount: 0.04,
+                        rimIntensity: 0.10,
+                        shimmerStrength: 0.02
+                    ),
+                    texture: TextureParameters(
+                        noiseScale: 3.9,
+                        crystalScale: 24.0,
+                        crystalStrength: 0.05
+                    ),
+                    edge: EdgeParameters(
+                        intensity: 0.16,
+                        softness: 0.09
+                    )
+                )
+            case .denseFrost:
+                return VisualParameters(
+                    reveal: RevealParameters(
+                        start: 0.14,
+                        end: 0.74,
+                        edgeRoughness: 0.26,
+                        thawVariationAmount: 0.10
+                    ),
+                    frost: FrostParameters(
+                        tint: SIMD3<Float>(0.84, 0.91, 0.975),
+                        alpha: 0.82,
+                        baseFrozenOpacity: 0.42,
+                        residualAmount: 0.10,
+                        rimIntensity: 0.09,
+                        shimmerStrength: 0.015
+                    ),
+                    texture: TextureParameters(
+                        noiseScale: 4.7,
+                        crystalScale: 31.0,
+                        crystalStrength: 0.09
+                    ),
+                    edge: EdgeParameters(
+                        intensity: 0.24,
+                        softness: 0.13
+                    )
+                )
+            case .glassFrost:
+                return VisualParameters(
+                    reveal: RevealParameters(
+                        start: 0.12,
+                        end: 0.70,
+                        edgeRoughness: 0.22,
+                        thawVariationAmount: 0.08
+                    ),
+                    frost: FrostParameters(
+                        tint: SIMD3<Float>(0.86, 0.93, 0.985),
+                        alpha: 1.12,
+                        baseFrozenOpacity: 0.58,
+                        residualAmount: 0.07,
+                        rimIntensity: 0.07,
+                        shimmerStrength: 0.012
+                    ),
+                    texture: TextureParameters(
+                        noiseScale: 4.2,
+                        crystalScale: 28.0,
+                        crystalStrength: 0.07
+                    ),
+                    edge: EdgeParameters(
+                        intensity: 0.22,
+                        softness: 0.11
+                    )
+                )
+            }
+        }
+    }
+
+    private struct RevealParameters {
+        var start: Float
+        var end: Float
+        var edgeRoughness: Float
+        var thawVariationAmount: Float
+    }
+
+    private struct FrostParameters {
+        var tint: SIMD3<Float>
+        var alpha: Float
+        var baseFrozenOpacity: Float
+        var residualAmount: Float
+        var rimIntensity: Float
+        var shimmerStrength: Float
+    }
+
+    private struct TextureParameters {
+        var noiseScale: Float
+        var crystalScale: Float
+        var crystalStrength: Float
+    }
+
+    private struct EdgeParameters {
+        var intensity: Float
+        var softness: Float
+    }
+
+    private struct VisualParameters {
+        var reveal: RevealParameters
+        var frost: FrostParameters
+        var texture: TextureParameters
+        var edge: EdgeParameters
+    }
+
     private struct Vertex {
         var position: SIMD2<Float>
         var uv: SIMD2<Float>
@@ -20,6 +150,8 @@ final class Renderer: NSObject, MTKViewDelegate {
     private struct FragmentUniforms {
         var frostTint: SIMD3<Float>
         var frostAlpha: Float
+        var rimIntensity: Float
+        var baseFrozenOpacity: Float
         var noiseScale: Float
         var crystalScale: Float
         var crystalStrength: Float
@@ -28,7 +160,10 @@ final class Renderer: NSObject, MTKViewDelegate {
         var shimmerStrength: Float
         var revealStart: Float
         var revealEnd: Float
-        var _padding: SIMD3<Float> = .zero
+        var edgeRoughness: Float
+        var residualFrostAmount: Float
+        var thawVariationAmount: Float
+        var _padding: Float = 0
     }
 
     private let quadVertices: [Vertex] = [
@@ -53,20 +188,12 @@ final class Renderer: NSObject, MTKViewDelegate {
     private var lastTouchPoint: SIMD2<Float>?
     private var touchIsActive = false
 
+    private let visualParameters: VisualParameters
+
     private var brushRadius: Float = 0.07
     private var brushStrength: Float = 0.18
     private var diffusion: Float = 0.14
     private var decay: Float = 0.992
-    private var revealStart: Float = 0.12
-    private var revealEnd: Float = 0.70
-    private var frostTint = SIMD3<Float>(0.86, 0.93, 0.985)
-    private var frostAlpha: Float = 0.72
-    private var noiseScale: Float = 4.2
-    private var crystalScale: Float = 28.0
-    private var crystalStrength: Float = 0.07
-    private var edgeIntensity: Float = 0.22
-    private var edgeSoftness: Float = 0.11
-    private var shimmerStrength: Float = 0.035
 
     init?(metalView: MTKView) {
         guard let device = MTLCreateSystemDefaultDevice(),
@@ -80,6 +207,7 @@ final class Renderer: NSObject, MTKViewDelegate {
 
         self.device = device
         self.commandQueue = commandQueue
+        self.visualParameters = Self.defaultPreset.parameters
 
         metalView.device = device
         metalView.delegate = nil
@@ -200,16 +328,21 @@ final class Renderer: NSObject, MTKViewDelegate {
             renderEncoder.setFragmentTexture(destinationTexture, index: 0)
 
             var fragmentUniforms = FragmentUniforms(
-                frostTint: frostTint,
-                frostAlpha: frostAlpha,
-                noiseScale: noiseScale,
-                crystalScale: crystalScale,
-                crystalStrength: crystalStrength,
-                edgeIntensity: edgeIntensity,
-                edgeSoftness: edgeSoftness,
-                shimmerStrength: shimmerStrength,
-                revealStart: revealStart,
-                revealEnd: revealEnd
+                frostTint: visualParameters.frost.tint,
+                frostAlpha: visualParameters.frost.alpha,
+                rimIntensity: visualParameters.frost.rimIntensity,
+                baseFrozenOpacity: visualParameters.frost.baseFrozenOpacity,
+                noiseScale: visualParameters.texture.noiseScale,
+                crystalScale: visualParameters.texture.crystalScale,
+                crystalStrength: visualParameters.texture.crystalStrength,
+                edgeIntensity: visualParameters.edge.intensity,
+                edgeSoftness: visualParameters.edge.softness,
+                shimmerStrength: visualParameters.frost.shimmerStrength,
+                revealStart: visualParameters.reveal.start,
+                revealEnd: visualParameters.reveal.end,
+                edgeRoughness: visualParameters.reveal.edgeRoughness,
+                residualFrostAmount: visualParameters.frost.residualAmount,
+                thawVariationAmount: visualParameters.reveal.thawVariationAmount
             )
             renderEncoder.setFragmentBytes(
                 &fragmentUniforms,
@@ -277,4 +410,5 @@ final class Renderer: NSObject, MTKViewDelegate {
             texture.replace(region: region, mipmapLevel: 0, withBytes: &zeros, bytesPerRow: width * 4)
         }
     }
+
 }

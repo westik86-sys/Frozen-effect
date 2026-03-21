@@ -230,6 +230,29 @@ static float computePowderEdge(
     return edgeBand * powderMask;
 }
 
+static float2 computeFrozenRefraction(
+    float2 uv,
+    float frozenFactor,
+    constant FragmentUniforms &uniforms
+) {
+    float largeCrystal = ridgeNoise(uv * (uniforms.crystalScale * 0.44) + float2(4.2, -6.7));
+    float shardField = ridgeNoise(uv * (uniforms.crystalScale * 0.92) + float2(-7.4, 8.9));
+    float grainField = valueNoise(uv * (uniforms.crystalScale * 1.35) + float2(9.7, -3.6));
+
+    float2 direction = float2(
+        (largeCrystal - 0.5) * 2.0 + (grainField - 0.5) * 0.55,
+        (shardField - 0.5) * 2.0 - (grainField - 0.5) * 0.45
+    );
+    float directionLength = max(length(direction), 0.0001);
+    direction /= directionLength;
+
+    float crystalBand = smoothstep(0.45, 0.82, shardField * 0.7 + largeCrystal * 0.3);
+    float amplitude = (0.00022 + uniforms.crystalStrength * 0.00055) * frozenFactor;
+    amplitude *= mix(0.55, 1.0, crystalBand);
+
+    return direction * amplitude;
+}
+
 vertex VertexOut overlayVertex(
     const device VertexIn *vertices [[buffer(0)]],
     uint vertexID [[vertex_id]]
@@ -253,7 +276,6 @@ fragment float4 overlayFragment(
     float edgeWarp = (macroNoise - 0.5) * uniforms.edgeIntensity;
     float thawFactor = computeThawFactor(uv, heat, uniforms);
     float frozenFactor = 1.0 - thawFactor;
-    float3 frozenSource = sampleFrozenSource(sourceTexture, textureSampler, uv, frozenFactor);
     float residualFrostMask = computeResidualFrost(uv, heat, thawFactor, uniforms);
     float boundaryRim = computeBoundaryRim(uv, thawFactor, frozenFactor, uniforms);
     float boundaryBreakup = computeBoundaryBreakup(uv, thawFactor, uniforms);
@@ -280,11 +302,14 @@ fragment float4 overlayFragment(
     float edgeBand = 1.0 - smoothstep(0.0, uniforms.edgeSoftness + 0.02, fabs(heat - uniforms.revealStart));
     float frozenBody = smoothstep(0.18, 0.78, frozenFactor);
     float thawEdgeEnvelope = smoothstep(0.18, 0.48, frozenFactor) * (1.0 - smoothstep(0.72, 0.94, frozenFactor));
+    float crystalEdge = pow(clamp(powderEdge * 0.92 + boundaryBreakup * 0.34, 0.0, 1.0), 1.08) * thawEdgeEnvelope;
     float crystalCoverage = smoothstep(0.34, 0.82, crystalField * 0.82 + frostVein * 0.18);
     float veilCoverage = smoothstep(0.28, 0.78, softVariation * 0.58 + macroNoise * 0.42);
     float grainCoverage = smoothstep(0.52, 0.78, frostClusters * 0.72 + frostGrain * 0.28);
     float porousBreakup = 1.0 - smoothstep(0.48, 0.76, frostGrain * 0.55 + softVariation * 0.45);
     float massCoverage = smoothstep(0.38, 0.72, frostMass * 0.72 + macroNoise * 0.28);
+    float2 frozenRefraction = computeFrozenRefraction(uv, frozenBody * (0.7 + crystalEdge * 0.3), uniforms);
+    float3 frozenSource = sampleFrozenSource(sourceTexture, textureSampler, uv + frozenRefraction, frozenFactor);
     float frostCoverage = mix(0.24, 1.0, crystalCoverage);
     frostCoverage *= mix(0.82, 1.0, veilCoverage);
     frostCoverage *= mix(0.88, 1.0, grainCoverage);
@@ -294,6 +319,7 @@ fragment float4 overlayFragment(
     frostCoverage = max(frostCoverage, edgeBand * 0.72 + residualFrostMask * 0.55);
     frostCoverage = max(frostCoverage, boundaryBreakup * 0.82);
     frostCoverage = max(frostCoverage, powderEdge * 0.95);
+    frostCoverage = max(frostCoverage, crystalEdge * 0.98);
     frostCoverage *= mix(0.93, 1.03, thawEdgeEnvelope);
     frostCoverage = max(frostCoverage, frozenBody * (0.16 + uniforms.baseFrozenOpacity * 0.62));
 
@@ -305,6 +331,7 @@ fragment float4 overlayFragment(
     overlayAlpha += boundaryRim * 0.03;
     overlayAlpha += boundaryBreakup * 0.05;
     overlayAlpha += powderEdge * 0.06;
+    overlayAlpha += crystalEdge * 0.045;
     overlayAlpha += thawEdgeEnvelope * grainCoverage * 0.035;
     overlayAlpha = clamp(overlayAlpha, 0.0, 1.0);
 
@@ -313,6 +340,7 @@ fragment float4 overlayFragment(
     iceTint += float3(0.005, 0.008, 0.016) * (edgeBand * 0.70 + grainCoverage * 0.10 + massCoverage * 0.18);
     iceTint += float3(0.012, 0.016, 0.022) * boundaryBreakup;
     iceTint += float3(0.024, 0.028, 0.034) * powderEdge;
+    iceTint += float3(0.018, 0.022, 0.028) * crystalEdge;
     iceTint += float3(0.006, 0.008, 0.012) * thawEdgeEnvelope * grainCoverage;
     iceTint += float3(1.0) * shimmer * uniforms.shimmerStrength;
     iceTint += float3(1.0) * boundaryRim * 0.03;

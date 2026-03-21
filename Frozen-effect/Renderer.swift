@@ -19,9 +19,16 @@ final class Renderer: NSObject, MTKViewDelegate {
 
     private struct FragmentUniforms {
         var frostTint: SIMD3<Float>
-        var baseOpacity: Float
+        var frostAlpha: Float
+        var noiseScale: Float
+        var crystalScale: Float
+        var crystalStrength: Float
+        var edgeIntensity: Float
+        var edgeSoftness: Float
+        var shimmerStrength: Float
         var revealStart: Float
         var revealEnd: Float
+        var _padding: SIMD3<Float> = .zero
     }
 
     private let quadVertices: [Vertex] = [
@@ -50,10 +57,16 @@ final class Renderer: NSObject, MTKViewDelegate {
     private var brushStrength: Float = 0.18
     private var diffusion: Float = 0.14
     private var decay: Float = 0.992
-    private var revealStart: Float = 0.10
-    private var revealEnd: Float = 0.72
-    private var frostTint = SIMD3<Float>(repeating: 0.96)
-    private var baseOpacity: Float = 0.9
+    private var revealStart: Float = 0.12
+    private var revealEnd: Float = 0.70
+    private var frostTint = SIMD3<Float>(0.86, 0.93, 0.985)
+    private var frostAlpha: Float = 0.72
+    private var noiseScale: Float = 4.2
+    private var crystalScale: Float = 28.0
+    private var crystalStrength: Float = 0.07
+    private var edgeIntensity: Float = 0.22
+    private var edgeSoftness: Float = 0.11
+    private var shimmerStrength: Float = 0.035
 
     init?(metalView: MTKView) {
         guard let device = MTLCreateSystemDefaultDevice(),
@@ -188,7 +201,13 @@ final class Renderer: NSObject, MTKViewDelegate {
 
             var fragmentUniforms = FragmentUniforms(
                 frostTint: frostTint,
-                baseOpacity: baseOpacity,
+                frostAlpha: frostAlpha,
+                noiseScale: noiseScale,
+                crystalScale: crystalScale,
+                crystalStrength: crystalStrength,
+                edgeIntensity: edgeIntensity,
+                edgeSoftness: edgeSoftness,
+                shimmerStrength: shimmerStrength,
                 revealStart: revealStart,
                 revealEnd: revealEnd
             )

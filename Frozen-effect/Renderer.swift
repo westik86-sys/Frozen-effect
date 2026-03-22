@@ -150,8 +150,11 @@ final class Renderer: NSObject, MTKViewDelegate {
     private enum SourceImage {
         static let assetName = "BaseScreenshot"
         static let iceDetailAssetName = "IceDetail"
+        static let iceDetailHeightAssetName = "IceDetailHeight"
         static let iceDetailRoughnessAssetName = "IceDetailRoughness"
         static let iceDetailNormalAssetName = "IceDetailNormalGL"
+        static let iceDetailAOAssetName = "IceDetailAO"
+        static let iceDetailColorAssetName = "IceDetailColor"
     }
 
     // Tuning guide:
@@ -220,8 +223,11 @@ final class Renderer: NSObject, MTKViewDelegate {
     private var textureSize = MTLSize(width: 1, height: 1, depth: 1)
     private var sourceTexture: MTLTexture?
     private var iceDetailTexture: MTLTexture?
+    private var iceDetailHeightTexture: MTLTexture?
     private var iceDetailRoughnessTexture: MTLTexture?
     private var iceDetailNormalTexture: MTLTexture?
+    private var iceDetailAOTexture: MTLTexture?
+    private var iceDetailColorTexture: MTLTexture?
     private var currentSourceImageIdentifier: ObjectIdentifier?
     private var isUsingDefaultSourceTexture = false
 
@@ -279,8 +285,11 @@ final class Renderer: NSObject, MTKViewDelegate {
 
         updateSourceImage(nil)
         iceDetailTexture = Self.makeNamedTexture(SourceImage.iceDetailAssetName, with: textureLoader)
+        iceDetailHeightTexture = Self.makeNamedTexture(SourceImage.iceDetailHeightAssetName, with: textureLoader)
         iceDetailRoughnessTexture = Self.makeNamedTexture(SourceImage.iceDetailRoughnessAssetName, with: textureLoader)
         iceDetailNormalTexture = Self.makeNamedTexture(SourceImage.iceDetailNormalAssetName, with: textureLoader)
+        iceDetailAOTexture = Self.makeNamedTexture(SourceImage.iceDetailAOAssetName, with: textureLoader)
+        iceDetailColorTexture = Self.makeNamedTexture(SourceImage.iceDetailColorAssetName, with: textureLoader)
 
         metalView.delegate = self
         metalView.framebufferOnly = false
@@ -395,8 +404,11 @@ final class Renderer: NSObject, MTKViewDelegate {
             renderEncoder.setFragmentTexture(destinationMaskTexture, index: 0)
             renderEncoder.setFragmentTexture(sourceTexture, index: 1)
             renderEncoder.setFragmentTexture(iceDetailTexture ?? sourceTexture, index: 2)
-            renderEncoder.setFragmentTexture(iceDetailRoughnessTexture ?? (iceDetailTexture ?? sourceTexture), index: 3)
-            renderEncoder.setFragmentTexture(iceDetailNormalTexture ?? (iceDetailTexture ?? sourceTexture), index: 4)
+            renderEncoder.setFragmentTexture(iceDetailHeightTexture ?? (iceDetailTexture ?? sourceTexture), index: 3)
+            renderEncoder.setFragmentTexture(iceDetailRoughnessTexture ?? (iceDetailTexture ?? sourceTexture), index: 4)
+            renderEncoder.setFragmentTexture(iceDetailNormalTexture ?? (iceDetailTexture ?? sourceTexture), index: 5)
+            renderEncoder.setFragmentTexture(iceDetailAOTexture ?? (iceDetailTexture ?? sourceTexture), index: 6)
+            renderEncoder.setFragmentTexture(iceDetailColorTexture ?? sourceTexture, index: 7)
 
             var fragmentUniforms = FragmentUniforms(
                 frostTint: shaderSettings.frostTint,

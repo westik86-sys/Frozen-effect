@@ -267,11 +267,26 @@ fragment float4 overlayFragment(
     VertexOut in [[stage_in]],
     texture2d<float> maskTexture [[texture(0)]],
     texture2d<float> sourceTexture [[texture(1)]],
+    texture2d<float> iceDetailTexture [[texture(2)]],
+    texture2d<float> iceRoughnessTexture [[texture(3)]],
+    texture2d<float> iceNormalTexture [[texture(4)]],
     constant FragmentUniforms &uniforms [[buffer(0)]]
 ) {
     constexpr sampler textureSampler(address::clamp_to_edge, filter::linear);
     float heat = maskTexture.sample(textureSampler, in.uv).r;
     float2 uv = in.uv;
+    float iceDetailCoarse = iceDetailTexture.sample(textureSampler, uv * 1.2).r;
+    float iceDetailFine = iceDetailTexture.sample(textureSampler, uv * 3.0).r;
+    float icePattern = clamp(iceDetailCoarse * 0.72 + iceDetailFine * 0.28, 0.0, 1.0);
+    float roughnessCoarse = iceRoughnessTexture.sample(textureSampler, uv * 1.15).r;
+    float roughnessFine = iceRoughnessTexture.sample(textureSampler, uv * 2.8).r;
+    float roughnessPattern = clamp(roughnessCoarse * 0.65 + roughnessFine * 0.35, 0.0, 1.0);
+    float3 normalSampleCoarse = iceNormalTexture.sample(textureSampler, uv * 1.05).rgb * 2.0 - 1.0;
+    float3 normalSampleFine = iceNormalTexture.sample(textureSampler, uv * 2.6).rgb * 2.0 - 1.0;
+    float3 iceNormal = normalize(float3(
+        normalSampleCoarse.xy * 0.65 + normalSampleFine.xy * 0.35,
+        max(normalSampleCoarse.z * 0.7 + normalSampleFine.z * 0.3, 0.12)
+    ));
     float macroNoise = fbm(uv * uniforms.noiseScale);
     float edgeWarp = (macroNoise - 0.5) * uniforms.edgeIntensity;
     float thawFactor = computeThawFactor(uv, heat, uniforms);
@@ -308,12 +323,21 @@ fragment float4 overlayFragment(
     float grainCoverage = smoothstep(0.52, 0.78, frostClusters * 0.72 + frostGrain * 0.28);
     float porousBreakup = 1.0 - smoothstep(0.48, 0.76, frostGrain * 0.55 + softVariation * 0.45);
     float massCoverage = smoothstep(0.38, 0.72, frostMass * 0.72 + macroNoise * 0.28);
-    float2 frozenRefraction = computeFrozenRefraction(uv, frozenBody * (0.7 + crystalEdge * 0.3), uniforms);
+    float detailBoost = smoothstep(0.34, 0.76, icePattern);
+    float roughnessBoost = smoothstep(0.28, 0.72, 1.0 - roughnessPattern);
+    float3 lightDirection = normalize(float3(-0.38, -0.24, 0.89));
+    float normalLighting = clamp(dot(iceNormal, lightDirection), 0.0, 1.0);
+    float grazingLight = pow(1.0 - clamp(iceNormal.z, 0.0, 1.0), 2.2);
+    float iceSpecular = pow(normalLighting, 18.0) * (0.16 + roughnessBoost * 0.18);
+    float iceScatter = normalLighting * (0.08 + detailBoost * 0.08) + grazingLight * 0.08;
+    float2 frozenRefraction = computeFrozenRefraction(uv, frozenBody * (0.68 + crystalEdge * 0.28 + detailBoost * 0.22), uniforms);
     float3 frozenSource = sampleFrozenSource(sourceTexture, textureSampler, uv + frozenRefraction, frozenFactor);
     float frostCoverage = mix(0.24, 1.0, crystalCoverage);
     frostCoverage *= mix(0.82, 1.0, veilCoverage);
     frostCoverage *= mix(0.88, 1.0, grainCoverage);
     frostCoverage *= mix(0.82, 1.0, massCoverage);
+    frostCoverage *= mix(0.82, 1.22, detailBoost);
+    frostCoverage *= mix(0.9, 1.16, roughnessBoost);
     frostCoverage *= mix(1.0, 0.54, porousBreakup * frozenBody * (1.0 - edgeBand));
     frostCoverage *= mix(1.0, 1.26, thawEdgeEnvelope * (0.45 + grainCoverage * 0.55));
     frostCoverage = max(frostCoverage, edgeBand * 0.72 + residualFrostMask * 0.55);
@@ -326,6 +350,8 @@ fragment float4 overlayFragment(
     float alphaDetail = density + softVariation * 0.02 + grainCoverage * 0.12 + massCoverage * 0.22 + edgeBand * uniforms.edgeIntensity;
     float overlayAlpha = uniforms.frostAlpha * residualFrost * frostCoverage * clamp(alphaDetail, 0.0, 1.18);
     overlayAlpha += frozenBody * uniforms.baseFrozenOpacity * 0.22;
+    overlayAlpha += detailBoost * frozenBody * 0.10;
+    overlayAlpha += roughnessBoost * thawEdgeEnvelope * 0.06;
     overlayAlpha = clamp(overlayAlpha, 0.0, 1.0);
     overlayAlpha += residualFrostMask * 0.08;
     overlayAlpha += boundaryRim * 0.03;
@@ -342,7 +368,10 @@ fragment float4 overlayFragment(
     iceTint += float3(0.024, 0.028, 0.034) * powderEdge;
     iceTint += float3(0.018, 0.022, 0.028) * crystalEdge;
     iceTint += float3(0.006, 0.008, 0.012) * thawEdgeEnvelope * grainCoverage;
+    iceTint += float3(0.012, 0.014, 0.018) * roughnessBoost * thawEdgeEnvelope;
+    iceTint += float3(0.06, 0.072, 0.09) * iceScatter * frozenBody;
     iceTint += float3(1.0) * shimmer * uniforms.shimmerStrength;
+    iceTint += float3(1.0) * iceSpecular * (0.18 + crystalEdge * 0.22 + thawEdgeEnvelope * 0.14);
     iceTint += float3(1.0) * boundaryRim * 0.03;
     iceTint += float3(1.0) * shimmerMask * uniforms.shimmerStrength * 0.02;
     iceTint = clamp(iceTint, 0.0, 1.0);

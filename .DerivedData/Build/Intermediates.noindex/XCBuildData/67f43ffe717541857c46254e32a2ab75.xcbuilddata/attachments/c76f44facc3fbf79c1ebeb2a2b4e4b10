@@ -1,0 +1,59 @@
+{
+  "" : {
+    "diagnostics" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/Frozen-effect-primary.dia",
+    "emit-module-dependencies" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/Frozen-effect-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/Frozen-effect-primary-emit-module.dia",
+    "pch" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/Frozen-effect-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/Frozen-effect-primary.swiftdeps"
+  },
+  "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/DerivedSources/GeneratedAssetSymbols.swift" : {
+    "const-values" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/GeneratedAssetSymbols.swiftconstvalues",
+    "dependencies" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/GeneratedAssetSymbols.d",
+    "diagnostics" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/GeneratedAssetSymbols.dia",
+    "index-unit-output-path" : "/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/GeneratedAssetSymbols.o",
+    "llvm-bc" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/GeneratedAssetSymbols.bc",
+    "object" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/GeneratedAssetSymbols.o",
+    "swift-dependencies" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/GeneratedAssetSymbols.swiftdeps",
+    "swiftmodule" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/GeneratedAssetSymbols~partial.swiftmodule"
+  },
+  "/Users/pavelkorostelev/Desktop/Frozen-effect/Frozen-effect/ContentView.swift" : {
+    "const-values" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/ContentView.swiftconstvalues",
+    "dependencies" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/ContentView.d",
+    "diagnostics" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/ContentView.dia",
+    "index-unit-output-path" : "/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/ContentView.o",
+    "llvm-bc" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/ContentView.bc",
+    "object" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/ContentView.o",
+    "swift-dependencies" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/ContentView.swiftdeps",
+    "swiftmodule" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/ContentView~partial.swiftmodule"
+  },
+  "/Users/pavelkorostelev/Desktop/Frozen-effect/Frozen-effect/FrozenMetalView.swift" : {
+    "const-values" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/FrozenMetalView.swiftconstvalues",
+    "dependencies" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/FrozenMetalView.d",
+    "diagnostics" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/FrozenMetalView.dia",
+    "index-unit-output-path" : "/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/FrozenMetalView.o",
+    "llvm-bc" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/FrozenMetalView.bc",
+    "object" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/FrozenMetalView.o",
+    "swift-dependencies" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/FrozenMetalView.swiftdeps",
+    "swiftmodule" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/FrozenMetalView~partial.swiftmodule"
+  },
+  "/Users/pavelkorostelev/Desktop/Frozen-effect/Frozen-effect/FrozenRevealApp.swift" : {
+    "const-values" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/FrozenRevealApp.swiftconstvalues",
+    "dependencies" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/FrozenRevealApp.d",
+    "diagnostics" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/FrozenRevealApp.dia",
+    "index-unit-output-path" : "/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/FrozenRevealApp.o",
+    "llvm-bc" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/FrozenRevealApp.bc",
+    "object" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/FrozenRevealApp.o",
+    "swift-dependencies" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/FrozenRevealApp.swiftdeps",
+    "swiftmodule" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/FrozenRevealApp~partial.swiftmodule"
+  },
+  "/Users/pavelkorostelev/Desktop/Frozen-effect/Frozen-effect/Renderer.swift" : {
+    "const-values" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/Renderer.swiftconstvalues",
+    "dependencies" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/Renderer.d",
+    "diagnostics" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/Renderer.dia",
+    "index-unit-output-path" : "/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/Renderer.o",
+    "llvm-bc" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/Renderer.bc",
+    "object" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/Renderer.o",
+    "swift-dependencies" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/Renderer.swiftdeps",
+    "swiftmodule" : "/Users/pavelkorostelev/Desktop/Frozen-effect/.DerivedData/Build/Intermediates.noindex/Frozen-effect.build/Debug-iphonesimulator/Frozen-effect.build/Objects-normal/x86_64/Renderer~partial.swiftmodule"
+  }
+}

@@ -149,6 +149,9 @@ enum ShaderPreset: String, CaseIterable, Identifiable {
 final class Renderer: NSObject, MTKViewDelegate {
     private enum SourceImage {
         static let assetName = "BaseScreenshot"
+        static let iceDetailAssetName = "IceDetail"
+        static let iceDetailRoughnessAssetName = "IceDetailRoughness"
+        static let iceDetailNormalAssetName = "IceDetailNormalGL"
     }
 
     // Tuning guide:
@@ -216,6 +219,9 @@ final class Renderer: NSObject, MTKViewDelegate {
     private var activeMaskIndex = 0
     private var textureSize = MTLSize(width: 1, height: 1, depth: 1)
     private var sourceTexture: MTLTexture?
+    private var iceDetailTexture: MTLTexture?
+    private var iceDetailRoughnessTexture: MTLTexture?
+    private var iceDetailNormalTexture: MTLTexture?
     private var currentSourceImageIdentifier: ObjectIdentifier?
     private var isUsingDefaultSourceTexture = false
 
@@ -272,6 +278,9 @@ final class Renderer: NSObject, MTKViewDelegate {
         super.init()
 
         updateSourceImage(nil)
+        iceDetailTexture = Self.makeNamedTexture(SourceImage.iceDetailAssetName, with: textureLoader)
+        iceDetailRoughnessTexture = Self.makeNamedTexture(SourceImage.iceDetailRoughnessAssetName, with: textureLoader)
+        iceDetailNormalTexture = Self.makeNamedTexture(SourceImage.iceDetailNormalAssetName, with: textureLoader)
 
         metalView.delegate = self
         metalView.framebufferOnly = false
@@ -385,6 +394,9 @@ final class Renderer: NSObject, MTKViewDelegate {
             renderEncoder.setVertexBuffer(vertexBuffer, offset: 0, index: 0)
             renderEncoder.setFragmentTexture(destinationMaskTexture, index: 0)
             renderEncoder.setFragmentTexture(sourceTexture, index: 1)
+            renderEncoder.setFragmentTexture(iceDetailTexture ?? sourceTexture, index: 2)
+            renderEncoder.setFragmentTexture(iceDetailRoughnessTexture ?? (iceDetailTexture ?? sourceTexture), index: 3)
+            renderEncoder.setFragmentTexture(iceDetailNormalTexture ?? (iceDetailTexture ?? sourceTexture), index: 4)
 
             var fragmentUniforms = FragmentUniforms(
                 frostTint: shaderSettings.frostTint,
@@ -488,17 +500,26 @@ final class Renderer: NSObject, MTKViewDelegate {
     }
 
     private static func makeDefaultTexture(with textureLoader: MTKTextureLoader) -> MTLTexture? {
+        makeNamedTexture(SourceImage.assetName, with: textureLoader)
+    }
+
+    private static func makeNamedTexture(_ name: String, with textureLoader: MTKTextureLoader) -> MTLTexture? {
         let options: [MTKTextureLoader.Option: Any] = [
             .SRGB: false,
             .origin: MTKTextureLoader.Origin.topLeft.rawValue,
         ]
 
-        return try? textureLoader.newTexture(
-            name: SourceImage.assetName,
+        if let texture = try? textureLoader.newTexture(
+            name: name,
             scaleFactor: 1.0,
             bundle: .main,
             options: options
-        )
+        ) {
+            return texture
+        }
+
+        guard let image = UIImage(named: name) else { return nil }
+        return makeTexture(from: image, with: textureLoader)
     }
 
     private static func makeTexture(from image: UIImage, with textureLoader: MTKTextureLoader) -> MTLTexture? {

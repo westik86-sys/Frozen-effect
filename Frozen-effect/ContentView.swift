@@ -6,6 +6,7 @@ struct ContentView: View {
     private enum Persistence {
         static let presetKey = "shader.selectedPreset"
         static let settingsKey = "shader.savedSettings"
+        static let imageFilename = "last-selected-image.jpg"
     }
 
     private struct PersistedShaderSettings: Codable {
@@ -44,8 +45,10 @@ struct ContentView: View {
     init() {
         let preset = Self.loadPreset()
         let settings = Self.loadSettings() ?? preset.settings
+        let savedImage = Self.loadSavedImage()
         _selectedPreset = State(initialValue: preset)
         _shaderSettings = State(initialValue: settings)
+        _selectedUIImage = State(initialValue: savedImage)
     }
 
     var body: some View {
@@ -116,6 +119,7 @@ struct ContentView: View {
                         Button("Use Default PNG") {
                             selectedPhotoItem = nil
                             selectedUIImage = nil
+                            Self.clearSavedImage()
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
@@ -240,6 +244,7 @@ struct ContentView: View {
 
         await MainActor.run {
             selectedUIImage = image
+            Self.saveImage(image)
         }
     }
 
@@ -323,6 +328,40 @@ struct ContentView: View {
 
     private static func clearSavedSettings() {
         UserDefaults.standard.removeObject(forKey: Persistence.settingsKey)
+    }
+
+    private static func loadSavedImage() -> UIImage? {
+        guard let url = savedImageURL(),
+              let data = try? Data(contentsOf: url),
+              let image = UIImage(data: data) else {
+            return nil
+        }
+
+        return image
+    }
+
+    private static func saveImage(_ image: UIImage) {
+        guard let url = savedImageURL() else { return }
+
+        let data = image.jpegData(compressionQuality: 0.95) ?? image.pngData()
+        guard let data else { return }
+
+        try? FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try? data.write(to: url, options: .atomic)
+    }
+
+    private static func clearSavedImage() {
+        guard let url = savedImageURL() else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    private static func savedImageURL() -> URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
+            .first?
+            .appendingPathComponent(Persistence.imageFilename)
     }
 }
 
